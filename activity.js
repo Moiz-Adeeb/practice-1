@@ -1,311 +1,418 @@
+let login = sessionStorage.getItem('login');
+let role = sessionStorage.getItem('role');
+const logoutBtn = document.getElementById('logout')
+const token = sessionStorage.getItem("token")
 document.addEventListener("DOMContentLoaded", () => {
-  let login = sessionStorage.getItem('login');
-  let role = sessionStorage.getItem('role');
-  const logoutBtn = document.getElementById('logout')
 
-  function getData() {
-  const activityNameInput = document.getElementById("activityName");
-  const categorySelect = document.getElementById("categorySelect");
-  const skillsContainer = document.getElementById("skillsContainer");
-  const addBtn = document.getElementById("add-activity-btn");
-  const tableBody = document.getElementById("activity-table");
+
+  // const dataInput = document.getElementById("dataInput");
+  // const dataInputDescription = document.getElementById("dataInputDescription");1
+  const addBtn = document.getElementById("add-btn");
+  const modalbtn = document.getElementById("modal-btn");
+  const table = document.getElementById("activity-table");
+  const pagination = document.querySelector("ul.pagination");
   const searchInput = document.getElementById("searchInput");
-  const sortToggle = document.getElementById("sortActivityName");
-  // const idSortToggle = document.getElementById("sortActivityId");
-  const openModal = document.getElementById('open-modal')
-  const modal = document.getElementById('exampleModal')
-  const myModal = new bootstrap.Modal(modal);
-  let username = sessionStorage.getItem("userkey")
-  
-  let searchVal = "";
+  const sortToggle = document.getElementById("sorter");
+  const username = sessionStorage.getItem('userkey');
+  const dataInput = document.getElementById('activityName')
+  const dataInputDescription = document.getElementById('activityDesc')
+  const categorySelect = document.getElementById('categorySelect')
+  const skillsContainer = document.getElementById('skillsContainer')
+  const APIURL = `https://localhost:7289/api/Activity`;
+  let currentPage = 1;
+  const pageSize = 10;
   let sortAscending = undefined;
-  // let idSortAscending = undefined;
-  const getCategories = () => {
-    let data = JSON.parse(localStorage.getItem("categoryData")) || [];
-    storedData = data.filter(user => user.user === username)
-    // console.log(storedData)
-    return storedData
-  }
-  const getSkills = () =>{  
-    let data = JSON.parse(localStorage.getItem("skillData")) || [];
-    storedData = data.filter(user => user.user === username)
-    // console.log(storedData)
-    return storedData
-  } 
-  const getActivities = () => {
-    let data = JSON.parse(localStorage.getItem("activityData")) || [];
-    // storedData = data.filter(user => user.user === username)
-    // console.log(data)
-    return data   
-  }
 
-  function populateCategories() {
-    categorySelect.innerHTML = '<option value="">Select Category</option>';
-    const cats = getCategories();
-    cats.forEach((cat) => {
-      const opt = document.createElement("option");
-      opt.value = String(cat.key);
-      opt.textContent = cat.value;
-      categorySelect.appendChild(opt);
-    });
-  }
-
-  function populateSkills() {
-    skillsContainer.innerHTML = "";
-    const skills = getSkills();
-    if (skills.length === 0) {
-      skillsContainer.innerHTML =
-        '<span class="text-muted">No skills available</span>';
-      return;
-    }
-    skills.forEach((sk) => {
-      const wrap = document.createElement("div");
-      wrap.className = "form-check me-3";
-
-      const cb = document.createElement("input");
-      cb.type = "checkbox";
-      cb.className = "form-check-input";
-      cb.id = `skill-${sk.key}`;
-      cb.value = String(sk.key);
-
-      const label = document.createElement("label");
-      label.className = "form-check-label";
-      label.setAttribute("for", cb.id);
-      label.textContent = sk.value;
-
-      wrap.appendChild(cb);
-      wrap.appendChild(label);
-      skillsContainer.appendChild(wrap);
-    });
-  }
-
-  function removeOrphanActivities() {
-    const cats = getCategories().map((c) => String(c.key));
-    let acts = getActivities();
-    const filtered = acts.filter((a) => cats.includes(String(a.categoryKey)));
-    if (filtered.length !== acts.length) {
-      // saveActivities(filtered);
+  async function getCategoryData() {
+    try {
+      const res = await fetch( `https://localhost:7289/api/Category/get`,
+        {
+          method: 'GET',
+          headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+           }
+        }
+      );
+      if (!res.ok) {
+        throw new Error(`HTTP error! Status: ${res.status}`);
+      }
+      const data = await res.json();
+      return data; 
+    } catch (error) {
+      console.error("Error fetching user data:", error);
+      return []; 
     }
   }
-
-  function categoryNameFor(key) {
-    const cat = getCategories().find((c) => String(c.key) === String(key));
-    return cat ? cat.value : "Deleted Category";
+  async function getSkillData() {
+    try {
+      const res = await fetch( `https://localhost:7289/api/Skill/get`,
+        {
+          method: 'GET',
+          headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+           }
+        }
+      );
+      if (!res.ok) {
+        throw new Error(`HTTP error! Status: ${res.status}`);
+      }
+      const data = await res.json();
+      return data; 
+    } catch (error) {
+      console.error("Error fetching user data:", error);
+      return []; 
+    }
   }
-
-  function skillNamesFor(skillKeysOrNames) {
-    const skills = getSkills();
-    const skillMap = new Map(skills.map((s) => [String(s.key), s.value]));
-    return (skillKeysOrNames || []).map((s) => {
-      const m = skillMap.get(String(s));
-      return m || String(s);
-    });
+  async function getActivityData() {
+    try {
+      const res = await fetch( `${APIURL}/get`,
+        {
+          method: 'GET',
+          headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+           }
+        }
+      );
+      if (!res.ok) {
+        throw new Error(`HTTP error! Status: ${res.status}`);
+      }
+      const data = await res.json();
+      return data; 
+    } catch (error) {
+      console.error("Error fetching user data:", error);
+      return []; 
+    }
   }
-
-  function renderTable() {
-    tableBody.innerHTML = "";
-    let storedData = JSON.parse(localStorage.getItem("activityData")) || [];
-    let acts = storedData.filter(user => user.user === username)
-    acts = acts.filter((a) =>
-      (a.name || "").toLowerCase().includes(searchVal) || (categoryNameFor(a.categoryKey) || "").toLowerCase().includes(searchVal)
+  async function addActivityData(newActivity) {
+    try {
+      await fetch( APIURL,
+        {
+          method: 'POST',
+          headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+          },
+          body:  JSON.stringify(newActivity)
+        }
+      )
+      .then(response => {
+          if (!response.ok) {
+              throw new Error(`HTTP error! status: ${response.status}`);
+          }
+          return response.json();
+      })
+      .then(data => {
+          console.log('Data successfully posted:', data);
+      })
+      .catch(error => {
+          console.error('There was a problem with the fetch operation:', error);
+      });
+    } catch{
+      console.log(err)
+    }
+  }
+  async function updateActivityData(ActivityId, updatedActivity) {
+  try {
+      const response = await fetch(`${APIURL}/${ActivityId}`, 
+        {
+        method: "PUT",
+        headers: { 
+          "Content-Type": "application/json",
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(updatedActivity),
+        }
+      );
+      if (!response.ok) throw new Error(`HTTP error! ${response.status}`);
+      return await response.json();
+    } catch (err) {
+      console.error("Error updating user:", err);
+      return null;
+    }
+  }
+  async function deleteActivityData(ActivityId) {
+  try {
+    const response = await fetch(`${APIURL}/${ActivityId}`, 
+      {
+        method: "DELETE",
+        headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+           }
+      }
     );
+    if (!response.ok) throw new Error(`HTTP error! ${response.status}`);
+    return true;
+  } catch (err) {
+    console.error("Error deleting user:", err);
+    return false;
+  }
+  }
+
+  async function loadData() {
+    table.innerHTML = "";
+    const storedData = await getActivityData();
+    console.log(storedData);
+    const searchVal = searchInput.value.trim().toLowerCase() || "";
+    if (searchVal) {
+      storedData = storedData.filter((item) => 
+        item.activityName.toLowerCase().includes(searchVal)
+      );
+    }
+    async function loadCategory() {
+      const categories = await getCategoryData();
+      categorySelect.innerHTML = '<option value="">Select a category</option>';
+      
+      categories.forEach(cat => {
+        const option = document.createElement("option");
+        option.value = cat.categoryId;
+        option.textContent = cat.categoryName;
+        categorySelect.appendChild(option);
+      });
+    }
+    async function loadSkill() { 
+      const skills = await getSkillData();
+      const container = document.getElementById("skillsContainer");
+      container.innerHTML = "";
+      
+      skills.forEach(skill => {
+        const wrapper = document.createElement("div");
+        wrapper.style.marginBottom = "4px";
+        
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.value = skill.skillId;
+        checkbox.id = `skill-${skill.skillId}`;
+        
+        const label = document.createElement("label");
+        label.setAttribute("for", `skill-${skill.skillId}`);
+        label.textContent = skill.skillName;
+        
+        wrapper.appendChild(checkbox);
+        wrapper.appendChild(label);
+        container.appendChild(wrapper);
+      });
+    }
+
+    await loadCategory();
+    await loadSkill();
 
     if (sortAscending) {
-      acts.sort((a, b) => a.name.localeCompare(b.name));
+      storedData.sort((a, b) => a.value.localeCompare(b.value));
     } else if (sortAscending === false) {
-      acts.sort((b, a) => a.name.localeCompare(b.name));
+      storedData.sort((b, a) => a.value.localeCompare(b.value));
     }
 
-    // if (idSortAscending) {
-    //   acts.sort((a, b) => a.name.localeCompare(b.name));
-    // } else if (sortAscending === false) {
-    //   acts.sort((b, a) => a.name.localeCompare(b.name));
-    // }
+    const totalPages = Math.ceil(storedData.length / pageSize) || 1;
+    if (currentPage > totalPages) currentPage = totalPages;
 
-    acts.forEach((act) => {
-      const tr = document.createElement("tr");
-
-      // const tdId = document.createElement("td");
-      // tdId.textContent = act.id;
-
-      const tdName = document.createElement("td");
-      tdName.textContent = act.name;
-
-      const tdCat = document.createElement("td");
-      tdCat.textContent = categoryNameFor(act.categoryKey);
-
-      const tdSkills = document.createElement("td");
-      tdSkills.textContent = skillNamesFor(act.skills).join(", ");
-
-      const tdActions = document.createElement("td");
-      const editBtn = document.createElement("button");
-      editBtn.className = "btn btn-warning btn-sm me-1";
-      editBtn.textContent = "Edit";
-      editBtn.dataset.id = act.id;
-
-      const delBtn = document.createElement("button");
-      delBtn.className = "btn btn-danger btn-sm";
-      delBtn.textContent = "Delete";
-      delBtn.dataset.id = act.id;
-
-      tdActions.appendChild(editBtn);
-      tdActions.appendChild(delBtn);
-
-      // tr.appendChild(tdId);
-      tr.appendChild(tdName);
-      tr.appendChild(tdCat);
-      tr.appendChild(tdSkills);
-      tr.appendChild(tdActions);
-
-      tableBody.appendChild(tr);
-    });
+    const start = (currentPage - 1) * pageSize;
+    const pageData = storedData.slice(start, start + pageSize);
+    pageData.forEach((item) => createRow(item));
+    // renderPagination(totalPages);
   }
 
-  function resetForm() {
-    activityNameInput.value = "";
-    categorySelect.value = "";
-    skillsContainer
-      .querySelectorAll("input[type=checkbox]")
-      .forEach((cb) => (cb.checked = false));
+  function createRow(data) {
+    const row = document.createElement("tr");
+
+    const valueCell = document.createElement("td");
+    valueCell.textContent = data.activityName;
+    valueCell.className  = "list-group-item text-center";
+    valueCell.dataset.key = data.activityId;
+
+    const descCell = document.createElement("td");
+    descCell.textContent = data.categoryName;
+    descCell.classList.add("list-group-item-1");
+    descCell.dataset.key = data.activityId;
+
+    const skillCell = document.createElement("td");
+    const skillNames = (data.skills || [])
+      .map(s => s.skillName)
+      .join(", ") || "None";
+    skillCell.textContent = skillNames;
+    skillCell.classList.add("list-group-item-1");
+    skillCell.dataset.key = data.activityId;
+
+    const btnCell = document.createElement("td");
+    btnCell.className = "text-center";
+
+    const editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.className = "btn btn-warning btn-sm me-2";
+    editBtn.textContent = "Edit";
+    editBtn.dataset.key = data.activityId;
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "btn btn-danger btn-sm";
+    delBtn.textContent = "Delete";
+    delBtn.dataset.key = data.activityId;
+
+    btnCell.appendChild(editBtn);
+    btnCell.appendChild(delBtn);
+
+    row.appendChild(valueCell);
+    row.appendChild(descCell);
+    row.appendChild(skillCell);
+    row.appendChild(btnCell);
+
+    table.appendChild(row);
+  }
+
+  // function renderPagination(totalPages) {
+  //   pagination.innerHTML = "";
+  //   if (totalPages <= 1) return;
+
+  //   for (let i = 1; i <= totalPages; i++) {
+  //     const li = document.createElement("li");
+  //     li.className = `page-item ${currentPage === i ? "active" : ""}`;
+  //     li.innerHTML = `<a class="page-link" href="#">${i}</a>`;
+  //     li.addEventListener("click", (e) => {
+  //       e.preventDefault();
+  //       currentPage = i;
+  //       loadData();
+  //     });
+  //     pagination.appendChild(li);
+  //   }
+  // }
+
+  modalbtn.addEventListener("click", async () => {
+    const modalTitle = document.getElementById("modalTitle");
+    const saveBtn = document.getElementById("saveBtn");
+
+    // modalTitle.textContent = "Add Activity";
     addBtn.textContent = "Add";
-    delete addBtn.dataset.editingId;
-  }
+    addBtn.dataset.mode = "add";
+    addBtn.dataset.id = "";
 
-  addBtn.addEventListener("click", () => {
-    const name = activityNameInput.value.trim();
-    const categoryKey = categorySelect.value;
-    const selectedSkillKeys = Array.from(
-      skillsContainer.querySelectorAll("input[type=checkbox]:checked")
-    ).map((cb) => cb.value);
+    // Clear form
+    dataInput.value = "";
+    dataInputDescription.value = "";
+    categorySelect.value = "";
+    document.querySelectorAll("#skillsContainer input[type='checkbox']").forEach(cb => cb.checked = false);
 
-    if (!name) return alert("Please enter activity name");
-    if (!categoryKey) return alert("Please select a category");
-    if (selectedSkillKeys.length === 0)
-      return alert("Please select at least one skill");
-
-    let acts = getActivities()
-    if (addBtn.dataset.editingId) {
-      const id = addBtn.dataset.editingId;
-      const idx = acts.findIndex((a) => String(a.id) === String(id));
-      if (idx !== -1) {
-        acts[idx] = {
-          ...acts[idx],
-          name,
-          categoryKey: String(categoryKey),
-          skills: selectedSkillKeys,
-          user: username
-        };
-        localStorage.setItem("activityData", JSON.stringify(acts))
-      }
-    } else {
-      acts.push({
-        id: Date.now().toString(),
-        name,
-        categoryKey: String(categoryKey),
-        skills: selectedSkillKeys,
-        user: username
-      });
-      localStorage.setItem("activityData", JSON.stringify(acts))
-    }
-
-    resetForm();
-    renderTable();
+    // Show modal
+    new bootstrap.Modal(document.getElementById("exampleModal")).show();
   });
 
-  tableBody.addEventListener("click", (e) => {
-    const id = e.target.dataset.id;
-    if (!id) return;
+  addBtn.addEventListener("click", async () => {
+    const mode = event.target.dataset.mode;
+    const id = event.target.dataset.id;
+    const valName = dataInput.value.trim();
+    const valDesc = dataInputDescription.value.trim();
+    const selectedSkills = Array.from(document.querySelectorAll("#skillsContainer input[type='checkbox']:checked")).map(s => s.value);
 
-    let acts = getActivities();
-    const idx = acts.findIndex((a) => String(a.id) === String(id));
-    if (idx === -1) return;
+    if (!valName || !valDesc) return alert("Enter all fields");
 
-    if (e.target.textContent === "Delete") {
-      if (confirm("Delete this activity?")) {
-        acts.splice(idx, 1);
-        localStorage.setItem("activityData", JSON.stringify(acts))
-        renderTable();
-        resetForm();
-      }
-      return;
+    const activity = {
+      activityName: valName,
+      activityDescription: valDesc,
+      categoryId: categorySelect.value,
+      skillIds: selectedSkills,
+    };
+
+    if (mode === "add") {
+      await addActivityData(activity);
+    } else if (mode === "edit") {
+      await updateActivityData(id, activity);
     }
+
+    bootstrap.Modal.getInstance(document.getElementById("exampleModal")).hide();
+    loadData();
+  });
+
+  table.addEventListener("click", async (e) => {
+    const activityId = e.target.dataset.key;
+    if (!activityId) return;
+    const storedData = await getActivityData();
+    const itemIndex = storedData.findIndex((item) => item.activityId == activityId);
+    if (itemIndex === -1) return;
 
     if (e.target.textContent === "Edit") {
-      myModal.show()
-      const act = acts[idx];
-      activityNameInput.value = act.name;
-      categorySelect.value = String(act.categoryKey);
-      const selected = new Set((act.skills || []).map(String));
-      skillsContainer.querySelectorAll("input[type=checkbox]").forEach((cb) => {
-        cb.checked = selected.has(String(cb.value));
+      const activityId = e.target.dataset.key;
+      const allActivities = await getActivityData();
+      const activity = allActivities.find(a => a.activityId == activityId);
+      if (!activity) return;
+
+      const modalTitle = document.getElementById("modalTitle");
+      const saveBtn = document.getElementById("add-btn");
+
+      // modalTitle.textContent = "Edit Activity";  
+      saveBtn.textContent = "Update";
+      saveBtn.dataset.mode = "edit";
+      saveBtn.dataset.id = activityId;
+
+      // Prefill values
+      dataInput.value = activity.activityName;
+      dataInputDescription.value = activity.activityDescription;
+      categorySelect.value = activity.categoryId;
+
+      document.querySelectorAll("#skillsContainer input[type='checkbox']").forEach(cb => {
+        cb.checked = activity.skills.some(s => s.skillId == cb.value);
       });
-      addBtn.textContent = "Update";
-      addBtn.dataset.editingId = act.id;
-      return;
+
+      new bootstrap.Modal(document.getElementById("exampleModal")).show();
+    }
+
+    if (e.target.textContent === "Delete") {
+      console.log("delete")
+      const activityId = e.target.dataset.key;
+      if (confirm("Delete this activity?")) {
+        const success = await deleteActivityData(activityId);
+        if (success) {
+          loadData(); 
+        }
+      }
+    }
+
+    if (e.target.classList.contains("list-group-item")) {
+      alert(
+        `Activity Name: ${storedData[itemIndex].activityName}\nActivity Description: ${storedData[itemIndex].activityDescription}`
+      );
     }
   });
 
-  window.addEventListener("storage", (e) => {
-    if (e.key === "categoryData") {
-      removeOrphanActivities();
-      populateCategories();
-      renderTable();
-    }
-    if (e.key === "skillsData") {
-      populateSkills();
-      renderTable();
-    }
+  loadData();
   });
-
-  searchInput.addEventListener("input", () => {
-    searchVal = searchInput.value.trim().toLowerCase();
-    renderTable();
-  });
-
-  sortToggle.addEventListener("click", () => {
-    sortAscending = !sortAscending;
-    renderTable();
-    sortToggle.textContent =
-      sortAscending === undefined
-        ? "Activity Name"
-        : sortAscending
-        ? "Activity Name ↓"
-        : "Activity Name ↑";
-  });
-  
-  // idSortToggle.addEventListener("click", () => {
-  //   idSortAscending = !idSortAscending;
-  //   renderTable();
-  //   idSortToggle.textContent =
-  //     idSortAscending === undefined
-  //       ? "Activity Name"
-  //       : idSortAscending
-  //       ? "ID ↓"
-  //       : "ID ↑";
+  // searchInput.addEventListener("input", () => {
+  //   currentPage = 1;
+  //   loadData();
   // });
 
-  populateCategories();
-  populateSkills();
-  removeOrphanActivities();
-  renderTable();
-}
+  // sortToggle.addEventListener("click", () => {
+  //   sortAscending = !sortAscending;
+  //   loadData();
+  //   sortToggle.textContent = sortAscending
+  //     ? "Activity Name \u2193"
+  //     : "Activity Name \u2191";
+  // });
 
-logoutBtn.addEventListener('click', () => {
-  sessionStorage.removeItem('role');
-  sessionStorage.removeItem('login');
-  window.location.href = "/login.html"; 
-})
+  // idSortToggle.addEventListener("click", () => {
+  //   idSortAscending = !idSortAscending;
+  //   loadData();
+  //   idSortToggle.textContent = idSortAscending
+  //     ? "Key \u2193"
+  //     : "Key \u2191";
+  // });
 
-if (login === "true") {
-    if (role === "user") {
-    getData()
-  } else {
-    alert("You are not an admin")
-    window.location.href = "/admin/admin.html"; 
-  }
-} else {
-  const myModalElement = document.getElementById('myModal');
-  const myModal = new bootstrap.Modal(myModalElement);
-  myModal.toggle();
-}
-});
+
+  //   logoutBtn.addEventListener('click', () => {
+  //   sessionStorage.removeItem('role');
+  //   sessionStorage.removeItem('login');
+  //   window.location.href = "/login.html"; 
+  // }
+  // if (login === "true") {
+  //    if (role === "user") {
+  //       getData()
+  //   } else {
+  //       alert("You are not an admin")
+  //       window.location.href = "/admin/admin.html"; 
+  //   }
+  // } else {
+  //   const myModalElement = document.getElementById('myModal');
+  //   const myModal = new bootstrap.Modal(myModalElement);
+  //   myModal.toggle();
+  // }

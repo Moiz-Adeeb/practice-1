@@ -16,12 +16,37 @@ document.addEventListener("DOMContentLoaded", () => {
   let currentPage = 1;
   const pageSize = 10;
   let sortAscending = undefined;
-  // let idSortAscending = undefined;
 
-  function loadData() {
+  async function getUserData() {
+    try {
+      const res = await fetch("https://localhost:7245/api/UserData");
+      if (!res.ok) {
+        throw new Error(`HTTP error! Status: ${res.status}`);
+      }
+      const data = await res.json();
+      return data; 
+    } catch (error) {
+      console.error("Error fetching user data:", error);
+      return []; 
+    }
+  }
+  async function getSkillsData() {
+    try {
+      const res = await fetch(`https://localhost:7245/api/SkillsData/all`);
+      if (!res.ok) {
+        throw new Error(`HTTP error! Status: ${res.status}`);
+      }
+      const data = await res.json();
+      return data; 
+    } catch (error) {
+      console.error("Error fetching user data:", error);
+      return []; 
+    }
+  }
+
+  async function loadData() {
     table.innerHTML = "";
-    let storedData = JSON.parse(localStorage.getItem("skillData")) || [];
-    // let storedData = mydata.filter(user => user.user === username)
+    let storedData = await getSkillsData();
     const searchVal = searchInput.value.trim().toLowerCase() || "";
     if (searchVal) {
       storedData = storedData.filter((item) => 
@@ -35,12 +60,6 @@ document.addEventListener("DOMContentLoaded", () => {
       storedData.sort((b, a) => a.value.localeCompare(b.value));
     }
 
-    // if (idSortAscending) {
-    //   storedData.sort((a, b) => a.value.localeCompare(b.value));
-    // } else if (sortAscending === false) {
-    //   storedData.sort((b, a) => a.value.localeCompare(b.value));
-    // }
-
     const totalPages = Math.ceil(storedData.length / pageSize) || 1;
     if (currentPage > totalPages) currentPage = totalPages;
 
@@ -50,41 +69,42 @@ document.addEventListener("DOMContentLoaded", () => {
     renderPagination(totalPages);
   }
 
-    const getUsers = () => {
-    let data = JSON.parse(localStorage.getItem("data")) || [];
+    const getUsers = async () => {
+    let data = await getUserData();
     return data
   }
 
-    function userNameFor(key) {
-    const user = getUsers().find((u) => String(u.key) === String(key));
-    return user ? user.username : "No User Found"
+    async function userNameFor(key) {
+    const user = await getUsers()
+    let users = user.find((u) => String(u.userId) === String(key));
+    return users ? users.userName : "No User Found"
   }
 
-  function createRow(data) {
+  async function createRow(data) {
     const row = document.createElement("tr");
 
     const userCell = document.createElement('td')
-    userCell.textContent = userNameFor(data.user);
+    userCell.textContent = await userNameFor(data.userId);
 
     // const keyCell = document.createElement("td");
     // keyCell.textContent = data.key;
 
     const valueCell = document.createElement("td");
-    valueCell.textContent = data.value;
+    valueCell.textContent = data.skillName;
     valueCell.classList.add("list-group-item");
-    valueCell.dataset.key = data.key;
+    valueCell.dataset.key = data.skillId;
 
     const btnCell = document.createElement("td");
 
     const editBtn = document.createElement("button");
     editBtn.className = "btn btn-warning btn-sm me-2";
     editBtn.textContent = "Edit";
-    editBtn.dataset.key = data.key;
+    editBtn.dataset.key = data.skillId;
 
     const delBtn = document.createElement("button");
     delBtn.className = "btn btn-danger btn-sm";
     delBtn.textContent = "Delete";
-    delBtn.dataset.key = data.key;
+    delBtn.dataset.key = data.skillId;
 
     btnCell.appendChild(editBtn);
     btnCell.appendChild(delBtn);

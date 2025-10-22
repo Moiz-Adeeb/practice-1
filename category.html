@@ -62,7 +62,13 @@ D delete -->
             type="text"
             class="container rounded-3 p-1 mx-5 w-75 mb-3"
             id="dataInput"
-            placeholder="Enter category"
+            placeholder="Enter Category Name"
+        >
+        <input
+            type="text"
+            class="container rounded-3 p-1 mx-5 w-75 mb-3"
+            id="dataInputDescription"
+            placeholder="Enter Category Description"
         >
         <button
             id="add-button"
@@ -73,20 +79,25 @@ D delete -->
         <table class="table table-bordered">
             <thead>
                 <tr>
-                    <!-- <th
-                        id="idsorter"
-                        style="cursor:pointer;"
-                        >
-                        Key
-                    </th> -->
                     <th
                         id="sorter"
                         style="cursor:pointer;"
-                        class="w-50"
+                        class="w-25 text-center"
                     >
                         Category Name
                     </th>
-                    <th>Actions</th>
+                    <th
+                        style="cursor:pointer;"
+                        class="w-50"
+                    >
+                        Description
+                    </th>
+                    <th
+                        style="cursor:pointer;"
+                        class="w-25 text-center"
+                    >
+                        Actions
+                    </th>
                 </tr>
             </thead>
             <tbody id="category-table"></tbody>

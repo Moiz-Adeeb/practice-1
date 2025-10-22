@@ -62,7 +62,13 @@ D delete -->
             type="text"
             class="container rounded-3 p-1 mx-5 w-75 mb-3"
             id="dataInput"
-            placeholder="Enter Skills"
+            placeholder="Enter Skill Name"
+        >
+        <input
+            type="text"
+            class="container rounded-3 p-1 mx-5 w-75 mb-3"
+            id="dataInputDescription"
+            placeholder="Enter Skill Description"
         >
         <button
             id="add-button"
@@ -73,23 +79,28 @@ D delete -->
         <table class="table table-bordered">
             <thead>
                 <tr>
-                    <!-- <th
-                        id="idsorter"
-                        style="cursor:pointer;"
-                    >
-                    Key
-                    </th> -->
                     <th
                         id="sorter"
                         style="cursor:pointer;"
-                        class="w-50"
+                        class="w-25 text-center"
                     >
                         Skill Name
                     </th>
-                    <th>Actions</th>
+                    <th
+                        style="cursor:pointer;"
+                        class="w-50"
+                    >
+                        Description
+                    </th>
+                    <th
+                        style="cursor:pointer;"
+                        class="w-25 text-center"
+                    >
+                        Actions
+                    </th>
                 </tr>
             </thead>
-            <tbody id="category-table"></tbody>
+            <tbody id="skill-table"></tbody>
         </table>
                 <div class="modal fade" id="myModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="myModalLabel" aria-hidden="true">
             <div class="modal-dialog">

@@ -20,44 +20,91 @@ document.addEventListener("DOMContentLoaded", () => {
   let searchVal = "";
   let sortAscending = undefined;
   let idSortAscending = undefined;
-  const getCategories = () => {
-    let data = JSON.parse(localStorage.getItem("categoryData")) || [];
-    // storedData = data.filter(user => user.user === username)
-    // console.log(storedData)
-    return data
+
+  async function getUserData() {
+    try {
+      const res = await fetch("https://localhost:7245/api/UserData");
+      if (!res.ok) {
+        throw new Error(`HTTP error! Status: ${res.status}`);
+      }
+      const data = await res.json();
+      return data; 
+    } catch (error) {
+      console.error("Error fetching user data:", error);
+      return []; 
+    }
   }
-  const getSkills = () =>{  
-    let data = JSON.parse(localStorage.getItem("skillData")) || [];
-    // storedData = data.filter(user => user.user === username)
-    // console.log(storedData)
-    return data
+  async function getCategoryData() {
+    try {
+      const res = await fetch(`https://localhost:7245/api/CategoryData/all`);
+      if (!res.ok) {
+        throw new Error(`HTTP error! Status: ${res.status}`);
+      }
+      const data = await res.json();
+      return data; 
+    } catch (error) {
+      console.error("Error fetching user data:", error);
+      return []; 
+    }
+  }
+  async function getSkillsData() {
+    try {
+      const res = await fetch(`https://localhost:7245/api/SkillsData/all`);
+      if (!res.ok) {
+        throw new Error(`HTTP error! Status: ${res.status}`);
+      }
+      const data = await res.json();
+      return data; 
+    } catch (error) {
+      console.error("Error fetching user data:", error);
+      return []; 
+    }
+  }
+  async function getActivitiesData() {
+    try {
+      const res = await fetch(`https://localhost:7245/api/ActivityData/all`);
+      if (!res.ok) {
+        throw new Error(`HTTP error! Status: ${res.status}`);
+      }
+      const data = await res.json();
+      return data; 
+    } catch (error) {
+      console.error("Error fetching user data:", error);
+      return []; 
+    }
+  }
+  const getCategories = async () => {
+    let data = await getCategoryData();
+    return data;
+  }
+  const getSkills = async () =>{  
+    let data = await getSkillsData();
+    return data;
   } 
-  const getActivities = () => {
-    let data = JSON.parse(localStorage.getItem("activityData")) || [];
-    // storedData = data.filter(user => user.user === username)
-    // console.log(data)
-    return data   
+  const getActivities = async () => {
+    let data = await getActivitiesData();
+    return data; 
   }
 
-  const getUsers = () => {
-    let data = JSON.parse(localStorage.getItem("data")) || [];
-    return data
+  const getUsers = async () => {
+    let data = await getUserData();
+    return data;
   }
 
-  function populateCategories() {
+  async function populateCategories() {
     categorySelect.innerHTML = '<option value="">Select Category</option>';
-    const cats = getCategories();
+    const cats = await getCategories();
     cats.forEach((cat) => {
       const opt = document.createElement("option");
-      opt.value = String(cat.key);
-      opt.textContent = cat.value;
+      opt.value = String(cat.catgegoryId);
+      opt.textContent = cat.categoryName;
       categorySelect.appendChild(opt);
     });
   }
 
-  function populateSkills() {
+  async function populateSkills() {
     skillsContainer.innerHTML = "";
-    const skills = getSkills();
+    const skills = await getSkills();
     if (skills.length === 0) {
       skillsContainer.innerHTML =
         '<span class="text-muted">No skills available</span>';
@@ -70,54 +117,52 @@ document.addEventListener("DOMContentLoaded", () => {
       const cb = document.createElement("input");
       cb.type = "checkbox";
       cb.className = "form-check-input";
-      cb.id = `skill-${sk.key}`;
-      cb.value = String(sk.key);
+      cb.id = `skill-${sk.skillId}`;
+      cb.value = String(sk.skillId);
 
       const label = document.createElement("label");
       label.className = "form-check-label";
       label.setAttribute("for", cb.id);
-      label.textContent = sk.value;
+      label.textContent = sk.skillName;
 
       wrap.appendChild(cb);
       wrap.appendChild(label);
       skillsContainer.appendChild(wrap);
     });
   }
-
-  function removeOrphanActivities() {
-    const cats = getCategories().map((c) => String(c.key));
-    let acts = getActivities();
+  async function removeOrphanActivities() {
+    let cats = await getCategories();
+    cats = cats.map((c) => String(c.catgegoryId));
+    let acts = await getActivities();
     // const filtered = acts.filter((a) => cats.includes(String(a.categoryKey)));
     // if (filtered.length !== acts.length) {
     //   saveActivities(filtered);
     // }
   }
-
-  function categoryNameFor(key) {
-    const cat = getCategories().find((c) => String(c.key) === String(key));
-    return cat ? cat.value : "Deleted Category";
+  async function categoryNameFor(key) {
+    let cat = await getCategories();
+    cat = cat.find((c) => String(c.categoryId) === String(key));
+    return cat ? cat.categoryName : "Deleted Category";
   }
-
-  function skillNamesFor(skillKeysOrNames) {
-    const skills = getSkills();
-    const skillMap = new Map(skills.map((s) => [String(s.key), s.value]));
-    return (skillKeysOrNames || []).map((s) => {
+  async function skillNamesFor(key) {
+    const skills =  await getSkills();
+    const skillMap = new Map(skills.map((s) => [String(s.skillId), s.skillName]));
+    return (key || []).map((s) => {
       const m = skillMap.get(String(s));
       return m || String(s);
     });
   }
-
-  function userNameFor(key) {
-    const user = getUsers().find((u) => String(u.key) === String(key));
-    return user ? user.username : "No User Found"
+  async function userNameFor(key) {
+    let user = await getUsers();
+    user = user.find((u) => String(u.userId) === String(key));
+    return user ? user.userName : "No User Found"
   }
 
-  function renderTable() {
+  async function renderTable() {
     tableBody.innerHTML = "";
-    let acts = JSON.parse(localStorage.getItem("activityData")) || [];
-    // let acts = storedData.filter(user => user.user === username)
+    let acts = await getActivitiesData();
     acts = acts.filter((a) =>
-      (a.name || "").toLowerCase().includes(searchVal) || (categoryNameFor(a.categoryKey) || "").toLowerCase().includes(searchVal)
+      (a.activityName || "").toLowerCase().includes(searchVal) || (categoryNameFor(a.categoryId) || "").toLowerCase().includes(searchVal)
     );
 
     if (sortAscending) {
@@ -132,20 +177,20 @@ document.addEventListener("DOMContentLoaded", () => {
       acts.sort((b, a) => a.name.localeCompare(b.name));
     }
 
-    acts.forEach((act) => {
+    await acts.forEach(async (act) => {
       const tr = document.createElement("tr");
 
       const tdId = document.createElement("td");
-      tdId.textContent = userNameFor(act.user);
+      tdId.textContent = await userNameFor(act.userId);
 
       const tdName = document.createElement("td");
-      tdName.textContent = act.name;
+      tdName.textContent = act.activityName;
 
       const tdCat = document.createElement("td");
-      tdCat.textContent = categoryNameFor(act.categoryKey);
+      tdCat.textContent = await categoryNameFor(act.categoryId);
 
       const tdSkills = document.createElement("td");
-      tdSkills.textContent = skillNamesFor(act.skills).join(", ");
+      tdSkills.textContent = (await skillNamesFor(act.skillsId)).join(", ");
 
       const tdActions = document.createElement("td");
       const editBtn = document.createElement("button");

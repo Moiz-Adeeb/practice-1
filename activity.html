@@ -51,7 +51,7 @@ D delete -->
         <h2 class="px-5">Activity Manager</h2>
         <div class="mb-3 mx-5">
             <input type="text" id="searchInput" placeholder="Search by activity or category name" class="form-control mb-2">
-            <button type="button" id="open-modal" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#exampleModal">
+            <button type="button" id="modal-btn" class="btn btn-primary">
             Add activity
             </button>
             <!-- Modal -->
@@ -67,7 +67,13 @@ D delete -->
                         type="text"
                         id="activityName"
                         class="form-control mb-2"
-                        placeholder="Enter Activity"
+                        placeholder="Enter Activity Name"
+                    >
+                    <input
+                        type="text"
+                        id="activityDesc"
+                        class="form-control mb-2"
+                        placeholder="Enter Activity Description"
                     >
                     <select
                         id="categorySelect"
@@ -76,7 +82,7 @@ D delete -->
                     <div class="mb-3">
                         <label class="form-label">Skills</label>
                         <div
-                            class="d-flex"
+                            
                             id="skillsContainer"
                         ></div>
                     </div>
@@ -85,7 +91,7 @@ D delete -->
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                                 <button
-                id="add-activity-btn"
+                id="add-btn"
                 class="btn btn-primary"
                 data-bs-dismiss="modal"
             >
@@ -102,10 +108,10 @@ D delete -->
             <thead>
                 <tr>
                     <!-- <th id="sortActivityId" style="cursor:pointer;">ID</th> -->
-                    <th id="sortActivityName" style="cursor:pointer;">Activity Name</th>
-                    <th>Category</th>
-                    <th>Skills</th>
-                    <th>Actions</th>
+                    <th id="sortActivityName" style="cursor:pointer;" class="text-center">Activity Name</th>
+                    <th class="text-center">Category</th>
+                    <th class="text-center">Skills</th>
+                    <th class="text-center">Actions</th>
                 </tr>
             </thead>
             <tbody id="activity-table"></tbody>
